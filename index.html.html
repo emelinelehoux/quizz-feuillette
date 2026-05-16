@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Quiz Vendeur — Feuillette La Chapelle Saint Luc</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #B87A3A;
+    --gold-light: #F5EDD8;
+    --gold-dark: #8A5C1A;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --green-border: #3B6D11;
+    --red-bg: #FCEBEB;
+    --red-text: #791F1F;
+    --red-border: #A32D2D;
+    --bg: #FAFAF8;
+    --card: #FFFFFF;
+    --text: #1C1A17;
+    --muted: #6B6560;
+    --border: #E8E3DA;
+    --radius: 14px;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* HEADER */
+  .header {
+    background: #1C1A17;
+    padding: 20px 24px 18px;
+    text-align: center;
+  }
+  .header-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header-sub {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-label { font-size: 13px; color: var(--muted); }
+  .progress-count { font-size: 13px; font-weight: 500; color: var(--gold); }
+  .progress-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 3px; background: var(--gold); border-radius: 2px; transition: width 0.5s ease; }
+
+  /* CATEGORY BADGE */
+  .cat-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--gold-light);
+    color: var(--gold-dark);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  /* QUESTION */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    margin-bottom: 14px;
+  }
+  .question-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  /* CHOICES */
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 18px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.4;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+  }
+  .choice:active:not(:disabled) { transform: scale(0.98); }
+  .choice:not(:disabled):hover { border-color: var(--gold); background: var(--gold-light); }
+  .choice.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .choice.wrong { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+  .choice.reveal { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--green-bg); color: var(--green-text); border-left: 3px solid var(--green-border); }
+  .feedback.ko { background: var(--red-bg); color: var(--red-text); border-left: 3px solid var(--red-border); }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--gold);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    display: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .next-btn:active { transform: scale(0.98); background: var(--gold-dark); }
+  .next-btn.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* SCORE SCREEN */
+  .score-screen { display: none; animation: fadeIn 0.4s ease; }
+  .score-header {
+    background: #1C1A17;
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .score-title { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #888; margin-bottom: 16px; }
+  .score-number { font-family: 'Playfair Display', serif; font-size: 64px; font-weight: 700; color: var(--gold); line-height: 1; }
+  .score-denom { font-size: 28px; color: #666; font-family: 'Playfair Display', serif; }
+  .score-stars { font-size: 26px; margin: 12px 0 16px; letter-spacing: 6px; }
+  .score-msg { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 500; color: white; margin-bottom: 8px; }
+  .score-sub { font-size: 13px; color: #999; line-height: 1.6; }
+
+  /* CATEGORY BREAKDOWN */
+  .breakdown-title { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 20px 0 10px; }
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .cat-name { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .cat-score { font-size: 22px; font-weight: 500; }
+
+  /* ACTION BUTTONS */
+  .action-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    margin-bottom: 10px;
+    border: none;
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--gold); color: white; }
+  .btn-primary:active { background: var(--gold-dark); }
+  .btn-secondary { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+  .btn-wa { background: #25D366; color: white; }
+  .btn-wa:active { background: #1ebe59; }
+  .btn-dark { background: #1C1A17; color: white; }
+
+  /* INTRO */
+  .intro-screen { text-align: center; padding: 16px 0; }
+  .intro-logo-ring {
+    width: 72px; height: 72px;
+    background: #1C1A17;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .intro-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .intro-sub { font-size: 15px; color: var(--muted); line-height: 1.6; margin-bottom: 24px; }
+  .intro-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px; }
+  .pill { font-size: 12px; background: var(--gold-light); color: var(--gold-dark); padding: 5px 14px; border-radius: 20px; font-weight: 500; }
+  .intro-info {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 20px;
+    text-align: center;
+  }
+  .intro-stat { flex: 1; }
+  .intro-stat-num { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--gold); }
+  .intro-stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* FORM FIELDS */
+  .field-group { margin-bottom: 12px; text-align: left; }
+  .field-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.04em; }
+  .field-input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--card);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field-input:focus { border-color: var(--gold); }
+  .field-locked {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--muted);
+    background: #F5F3EF;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lock-icon { font-size: 13px; opacity: 0.5; }
+
+  /* RAPPORT SECTION */
+  .rapport-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px 14px;
+    margin-bottom: 14px;
+  }
+  .rapport-title { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .rapport-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .rapport-input {
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .rapport-input:focus { border-color: var(--gold); }
+  .rapport-send {
+    padding: 11px 14px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .rapport-send:active { transform: scale(0.97); }
+  .send-email-btn { background: #1C1A17; color: white; }
+  .send-wa-btn { background: #25D366; color: white; }
+  .toast {
+    display: none;
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    margin-top: 6px;
+    background: var(--green-bg);
+    color: var(--green-text);
+    border-left: 3px solid var(--green-border);
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">Feuillette</div>
+  <div class="header-sub">Formation Vente — La Chapelle Saint Luc</div>
+</div>
+
+<div class="container">
+
+  <!-- INTRO -->
+  <div class="intro-screen" id="intro-screen">
+    <div class="intro-logo-ring">F</div>
+    <div class="intro-title">Êtes-vous prêt(e) ?</div>
+    <div class="intro-sub">Testez vos connaissances sur le livret de formation vendeur Feuillette. Un rapport sera transmis à votre responsable à l'issue du quiz.</div>
+    <div class="intro-pills">
+      <span class="pill">Produits</span>
+      <span class="pill">Discours client</span>
+      <span class="pill">Offres & fidélité</span>
+      <span class="pill">Procédures</span>
+      <span class="pill">Hygiène</span>
+      <span class="pill">Réclamations</span>
+      <span class="pill">Vente additionnelle</span>
+    </div>
+    <div class="intro-info">
+      <div class="intro-stat"><div class="intro-stat-num">20</div><div class="intro-stat-lbl">questions</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">7</div><div class="intro-stat-lbl">thèmes</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">~10</div><div class="intro-stat-lbl">minutes</div></div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Votre prénom et nom</div>
+      <input class="field-input" id="vendor-name" type="text" placeholder="Ex : Marie Dupont" />
+    </div>
+    <div class="field-group">
+      <div class="field-label">Boulangerie</div>
+      <div class="field-locked"><span class="lock-icon">🔒</span> La Chapelle Saint Luc</div>
+    </div>
+
+    <button class="action-btn btn-primary" style="margin-top:8px;" onclick="startQuiz()">Commencer le quiz</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz-main" style="display:none;">
+    <div class="progress-wrap">
+      <div class="progress-row">
+        <span class="progress-label" id="q-cat-top"></span>
+        <span class="progress-count" id="q-num"></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog"></div></div>
+    </div>
+
+    <div class="question-card">
+      <span class="cat-badge" id="q-cat"></span>
+      <div class="question-text" id="q-text"></div>
+    </div>
+
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQ()"></button>
+  </div>
+
+  <!-- SCORE -->
+  <div class="score-screen" id="score-screen">
+    <div class="score-header">
+      <div class="score-title">Résultat final</div>
+      <div>
+        <span class="score-number" id="s-score"></span>
+        <span class="score-denom" id="s-denom"></span>
+      </div>
+      <div class="score-stars" id="s-stars"></div>
+      <div class="score-msg" id="s-msg"></div>
+      <div class="score-sub" id="s-sub"></div>
+    </div>
+
+    <div class="breakdown-title">Résultats par thème</div>
+    <div class="cat-grid" id="cat-grid"></div>
+
+    <!-- RAPPORT -->
+    <div class="rapport-section">
+      <div class="rapport-title">Envoyer le rapport au responsable</div>
+
+      <div class="field-label" style="margin-bottom:5px;">Par e-mail</div>
+      <div class="rapport-row">
+        <input class="rapport-input" id="email-input" type="email" placeholder="E-mail du responsable" />
+        <button class="rapport-send send-email-btn" onclick="sendEmail()">Envoyer</button>
+      </div>
+      <div class="toast" id="toast-email">✓ E-mail préparé — vérifiez votre messagerie.</div>
+
+      <div class="field-label" style="margin-bottom:5px; margin-top:10px;">Par WhatsApp</div>
+      <div class="rapport-row">
+        <input class="rapport-input" id="phone-input" type="tel" placeholder="N° du responsable (ex: 0612…)" />
+        <button class="rapport-send send-wa-btn" onclick="sendWA()">WhatsApp</button>
+      </div>
+      <div class="toast" id="toast-wa">✓ WhatsApp ouvert avec le rapport.</div>
+    </div>
+
+    <button class="action-btn btn-secondary" onclick="toggleDetail()">Voir le détail de mes réponses</button>
+    <button class="action-btn btn-dark" onclick="restart()">Rejouer (questions différentes)</button>
+
+    <div id="detail-panel" style="display:none; margin-top:4px;">
+      <div class="breakdown-title">Détail réponse par réponse</div>
+      <div id="detail-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORE = 'La Chapelle Saint Luc';
+let vendorName = '', startTime = null;
+
+const ALL = [
+  { cat: "Tenue & attitude", q: "Que doit faire un vendeur s'il est occupé à nettoyer quand un client arrive ?", c: ["Finir rapidement sa tâche avant de servir", "Stopper son activité, mettre du gel hydroalcoolique et servir le client", "Demander à un collègue de prendre en charge le client", "Signaler au client d'attendre 2 minutes"], ok: 1, why: "Le service client est toujours prioritaire. Règle d'or : stopper l'activité, gel hydroalcoolique, puis servir avec le sourire." },
+  { cat: "Tenue & attitude", q: "Parmi ces éléments de l'uniforme, lequel n'est PAS fourni par l'enseigne ?", c: ["La chemise blanche repassée", "Le tablier noir", "La cravate à pince", "Le pantalon noir"], ok: 3, why: "Le pantalon noir et les chaussures noires sont à la charge du vendeur. La chemise, la cravate à pince et le tablier sont fournis par Feuillette." },
+  { cat: "Tenue & attitude", q: "Laquelle de ces situations est autorisée en espace de vente ?", c: ["Porter un piercing discret", "Avoir son téléphone en mode silencieux", "Porter une alliance", "Avoir les cheveux longs détachés"], ok: 2, why: "L'alliance est tolérée. Piercings, téléphone et cheveux longs détachés sont interdits pour des raisons d'hygiène et de sécurité." },
+  { cat: "Tenue & attitude", q: "Qui est autorisé à avoir son téléphone sur lui pendant le service ?", c: ["Tous les vendeurs, en mode silencieux", "Uniquement les responsables", "Personne, même les responsables", "Les vendeurs ayant plus d'1 an d'ancienneté"], ok: 1, why: "Seuls les responsables sont autorisés à avoir leur téléphone pendant le service. Les vendeurs doivent laisser le leur dans le vestiaire." },
+  { cat: "Tenue & attitude", q: "Peut-on s'encaisser soi-même quand on achète un produit en boutique ?", c: ["Oui, si le responsable n'est pas là", "Non, jamais — il faut faire appel au responsable présent", "Oui, en notant l'achat dans le registre", "Oui, uniquement pour les produits de moins de 5€"], ok: 1, why: "Il est interdit de s'encaisser soi-même. Il faut toujours faire appel au responsable présent, quel que soit le montant." },
+  { cat: "Discours client", q: "Quelle est la phrase recommandée pour orienter un client qui hésite ?", c: ["Vous souhaitez du sucré ou du salé ?", "Je ne peux pas vous aider si vous ne savez pas ce que vous voulez.", "Je vous laisse regarder, je reviens vers vous dans un instant.", "Prenez votre temps, il y a plein de choix."], ok: 2, why: "La phrase exacte du livret : 'Je vous laisse regarder, je reviens vers vous dans un instant.' Elle laisse de l'espace au client sans le délaisser." },
+  { cat: "Discours client", q: "Quelle est la règle d'or Feuillette concernant les enfants ?", c: ["Offrir un bonbon si les parents acceptent", "Donner une chouquette à chaque enfant qui passe", "Proposer une remise de 10% sur les achats des familles", "Offrir un mini-croissant aux enfants le week-end"], ok: 1, why: "Règle d'or : on donne toujours une chouquette aux enfants qui passent en boulangerie." },
+  { cat: "Discours client", q: "Comment répondre à la question 'Vos produits sont-ils industriels ?' ?", c: ["Dire que non sans donner plus de détails", "Expliquer que l'essentiel est fait en boutique et qu'une partie est réalisée dans l'atelier de Blois par nos pâtissiers", "Éviter la question et changer de sujet", "Répondre que c'est une question complexe"], ok: 1, why: "Il faut valoriser : l'essentiel est préparé en boutique, une partie à l'atelier de Blois pour des raisons d'uniformité et de qualité — pas de produits d'usine." },
+  { cat: "Discours client", q: "Comment répondre si un client demande d'où vient la décoration de la boutique ?", c: ["Dire qu'on ne sait pas", "Expliquer qu'elle a été conçue avec un architecte d'intérieur pour un esprit 'comme à la maison', certains éléments créés sur mesure par des artisans", "Dire que c'est une décoration standard Feuillette", "Rediriger vers le site internet"], ok: 1, why: "La réponse valorise le concept : architecte d'intérieur, esprit 'comme à la maison', éléments artisanaux sur-mesure (tables en bois, bibliothèques, appliques)." },
+  { cat: "Discours client", q: "Que répondre à un client qui demande si les produits sont congelés ?", c: ["Nier catégoriquement", "Expliquer que certaines pâtisseries livrées depuis Blois sont surgelées, procédé qui n'altère pas la qualité", "Dire que c'est confidentiel", "Confirmer sans expliquer"], ok: 1, why: "Les produits de l'atelier de Blois sont livrés surgelés. La surgélation est un procédé de conservation par refroidissement rapide qui n'altère pas la qualité." },
+  { cat: "Réclamations", q: "Quelle est la première chose à faire face à un client mécontent ?", c: ["Appeler immédiatement le responsable", "Proposer un remboursement", "Rester calme et écouter le client jusqu'au bout sans l'interrompre", "S'excuser et remplacer immédiatement le produit"], ok: 2, why: "Étapes : 1. Rester calme  2. Écouter sans interrompre  3. S'excuser  4. Agir. Écouter pleinement est la priorité absolue." },
+  { cat: "Réclamations", q: "Un client se montre agressif. Quelle est la bonne attitude ?", c: ["Répondre fermement pour lui montrer qu'il a tort", "Ne pas rentrer dans le conflit et faire intervenir un responsable", "Offrir une remise pour apaiser la situation", "Demander au client de quitter la boutique"], ok: 1, why: "En cas de client agressif, on ne rentre jamais dans le conflit. On fait immédiatement intervenir un responsable." },
+  { cat: "Produits", q: "Combien de barres de chocolat contient un pain au chocolat Feuillette ?", c: ["1 barre", "2 barres", "3 barres", "4 barres"], ok: 2, why: "Le pain au chocolat Feuillette contient 3 barres de chocolat — c'est un vrai argument de vente !" },
+  { cat: "Produits", q: "Combien de temps peut-on conserver les macarons après l'achat ?", c: ["2 jours à température ambiante", "5 jours au réfrigérateur", "7 jours au réfrigérateur", "3 jours au réfrigérateur"], ok: 2, why: "Les macarons se conservent jusqu'à 7 jours au réfrigérateur. Conseil : les sortir 5 à 10 min avant dégustation pour plus de saveurs." },
+  { cat: "Produits", q: "Quelle est la composition des coques de macaron ?", c: ["Farine, sucre, blancs d'œufs", "Poudre d'amande, sucre glace et meringue italienne", "Poudre de noisette, sucre et blancs d'œufs", "Farine d'amande, beurre et sucre"], ok: 1, why: "Coques macaron = poudre d'amande + sucre glace + meringue italienne. La ganache varie selon les parfums." },
+  { cat: "Produits", q: "Quelle gélatine est utilisée dans les préparations Feuillette ?", c: ["Gélatine de porc", "Gélatine végétale (agar-agar)", "Gélatine de bœuf halal", "Gélatine de poisson"], ok: 2, why: "Feuillette utilise de la gélatine de bœuf halal pour toutes les préparations contenant de la gélatine." },
+  { cat: "Produits", q: "La baguette tradition Feuillette contient des additifs ?", c: ["Oui, des améliorants autorisés", "Non, uniquement farine française, eau, levure et sel", "Parfois, selon la recette du boulanger", "Oui, un conservateur naturel"], ok: 1, why: "L'appellation 'tradition' garantit : façonnée sur place, sans congélation, sans aucun additif. Uniquement farine de blé française, eau, levure et sel." },
+  { cat: "Produits", q: "Quel est le prix d'un croissant ?", c: ["0,90 €", "1,00 €", "1,20 €", "1,50 €"], ok: 2, why: "Le croissant (pâte feuilletée) est vendu 1,20 €." },
+  { cat: "Produits", q: "Quel est le prix d'un pain au chocolat ?", c: ["1,10 €", "1,20 €", "1,30 €", "1,50 €"], ok: 2, why: "Le pain au chocolat (pâte feuilletée, 3 barres de chocolat) est vendu 1,30 €." },
+  { cat: "Produits", q: "Quel est le prix d'une baguette tradition ?", c: ["0,90 €", "1,10 €", "1,30 €", "1,50 €"], ok: 1, why: "La baguette tradition (250g, farine T65) est vendue 1,10 €, soit 4,40 €/kg." },
+  { cat: "Produits", q: "Combien coûte un Café Latte ?", c: ["1,60 €", "2,50 €", "3,20 €", "4,00 €"], ok: 2, why: "Le Café Latte (double café, lait et mousse de lait dans une grande tasse) est vendu 3,20 €." },
+  { cat: "Produits", q: "Quel est le prix du Paris-Brest individuel ?", c: ["3,20 €", "3,50 €", "4,00 €", "4,50 €"], ok: 3, why: "Le Paris-Brest individuel (pâte à choux, praliné amandes-noisettes, crème mousseline praliné) est vendu 4,50 €." },
+  { cat: "Produits", q: "Quel est le prix de la part de flan vanille individuelle ?", c: ["2,80 €", "3,20 €", "3,50 €", "4,00 €"], ok: 1, why: "La part de flan vanille est à 3,20 €. Ce prix lui permet d'être incluse dans la formule menu sans supplément (picto M)." },
+  { cat: "Offres & fidélité", q: "Sur quels produits s'applique l'offre 3+1 en permanence toute l'année ?", c: ["Croissants, pains au chocolat, macarons, canelés", "Croissants, pains au chocolat, baguettes tradition, canelés", "Baguettes, croissants, viennoiseries, chouquettes", "Tous les produits de boulangerie"], ok: 1, why: "L'offre 3+1 annuelle : croissants, pains au chocolat, baguettes tradition et canelés. Les ficelles et fougasses s'y ajoutent uniquement le week-end." },
+  { cat: "Offres & fidélité", q: "Comment fonctionne la cagnotte du programme Feuillette VIP ?", c: ["1% des achats cagnottés, utilisable dès 5€", "3% des achats cagnottés, plafond à 30€, validité 6 mois", "5% des achats cagnottés, plafond à 50€, validité 1 an", "2% des achats cagnottés, sans plafond"], ok: 1, why: "Programme VIP : 3€ cagnottés pour 100€ dépensés, plafond de 30€, validité 6 mois. En cas d'inactivité de 6 mois, la cagnotte est remise à zéro." },
+  { cat: "Offres & fidélité", q: "Quel cadeau d'anniversaire reçoit un client au statut 'Or' (50+ points) ?", c: ["Une pâtisserie individuelle au choix", "Un sac à pain", "Une boîte de 8 macarons", "Une boisson chaude offerte"], ok: 2, why: "Statut Or (50+ pts) = boîte de 8 macarons. Argent (11-50 pts) = pâtisserie individuelle. Bronze (0-10 pts) = sac à pain." },
+  { cat: "Offres & fidélité", q: "Qu'est-ce qu'une formule menu comprend ?", c: ["1 salé + 1 sucré + 1 boisson chaude", "1 salé + 1 sucré M + 1 boisson froide M", "1 sandwich + 1 dessert", "1 plat + 1 café"], ok: 1, why: "Une formule menu = une saveur salée + une saveur sucrée 'M' (3,20 €) + une boisson froide 'M' (2,30 €), pour une économie de 70 centimes." },
+  { cat: "Offres & fidélité", q: "Quel est le prix de la formule petit-déjeuner 'Comme à la maison' ?", c: ["2,60 €", "4,20 €", "6,20 €", "8,00 €"], ok: 2, why: "La formule 'Comme à la maison' comprend : 1 boisson chaude + 1 croissant ou pain au chocolat + 1 demi-baguette avec 2 beurres et 1 confiture." },
+  { cat: "Procédures", q: "À partir de quel montant d'achats le sac en papier est-il offert ?", c: ["À partir de 10€", "À partir de 15€", "À partir de 20€", "Le sac est toujours payant"], ok: 2, why: "Le sac en papier est offert dès 20€ d'achats. En dessous, le sac cabas est proposé à 20 centimes." },
+  { cat: "Procédures", q: "Pour une commande supérieure à 100€, que doit demander le vendeur ?", c: ["Rien, la commande est enregistrée normalement", "Un règlement immédiat ou un acompte de 50%", "Un acompte de 30% minimum", "Une carte d'identité"], ok: 1, why: "Pour toute commande supérieure à 100€, on demande un règlement immédiat ou un acompte de 50% pour valider la commande." },
+  { cat: "Procédures", q: "Quelle est la règle pour les pinces lors du service en vitrine ?", c: ["Une seule pince peut être utilisée pour tous les produits si elle est propre", "Chaque secteur (traiteur, viennoiserie, pain) doit avoir ses propres pinces", "Les pinces sont uniquement pour le pain", "On peut utiliser ses mains avec des gants pour tous les produits"], ok: 1, why: "Règle d'hygiène : chaque secteur a ses propres pinces. Ne jamais utiliser les mêmes pinces pour prendre tous les produits." },
+  { cat: "Procédures", q: "Combien de temps à l'avance faut-il idéalement passer une commande client ?", c: ["12 heures à l'avance", "24 heures à l'avance", "48 heures à l'avance", "1 semaine à l'avance"], ok: 2, why: "Toute commande doit être spécifiée aux pâtissiers/boulangers 48h à l'avance dans le meilleur des cas." },
+  { cat: "Procédures", q: "Quel emballage utilise-t-on pour les burgers chauds ou froids ?", c: ["Boîte pizza", "Sachet viennoiserie grand modèle", "Feuille Time effet journal", "Carré rainé"], ok: 2, why: "La feuille Time effet journal est utilisée pour emballer les burgers (chaud ou froid) et les hot-dogs (avec un carré rainé)." },
+  { cat: "Procédures", q: "Quelle lavette est destinée au nettoyage du salon de thé et de la terrasse ?", c: ["Lavette rose", "Lavette bleue", "Lavette verte", "Lavette jaune"], ok: 2, why: "Les lavettes vertes sont destinées au nettoyage du salon de thé et de la terrasse. Les bleues pour la partie vente, les roses/jaunes pour les WC clients." },
+  { cat: "Vente additionnelle", q: "Un client commande une quiche Lorraine sur place. Quelle vente additionnelle proposer ?", c: ["Une boisson chaude", "Une salade verte ou des pommes de terre grenailles", "Un macaron", "Une baguette tradition"], ok: 1, why: "Pour l'achat d'une quiche ou d'un burger : 'Voulez-vous une salade verte ou des pommes de terre grenailles pour accompagner ?'" },
+  { cat: "Vente additionnelle", q: "Un client achète 2 croissants. Que lui proposez-vous ?", c: ["Rien, il a déjà fait son choix", "De prendre un 3ème pour avoir le 4ème offert", "Un café pour accompagner", "La formule petit-déjeuner"], ok: 1, why: "Dès qu'un client achète 2 produits concernés par l'offre 3+1, on propose : 'Si vous en achetez 3, le 4ème est offert.'" },
+  { cat: "Vente additionnelle", q: "Un client achète une pâtisserie sur place. Quelle est la vente additionnelle naturelle ?", c: ["Proposer une autre pâtisserie", "Proposer une boisson chaude ou froide pour accompagner", "Rien, le client a déjà choisi", "Proposer un macaron"], ok: 1, why: "Pour l'achat d'une pâtisserie sur place : on propose toujours une boisson chaude ou froide pour accompagner le dessert." },
+  { cat: "Vente additionnelle", q: "Un client achète un café. Quelle question poser ?", c: ["Vous voulez un sucre ?", "Souhaitez-vous un expresso simple ou un double ?", "Vous prenez ça à emporter ?", "Vous avez la carte fidélité ?"], ok: 1, why: "Pour la vente d'un café, on propose toujours : 'Souhaitez-vous un expresso simple ou un double ?' pour orienter vers le double expresso." },
+];
+
+let questions = [], current = 0, score = 0, answered = false, catScores = {}, answers = [];
+
+function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
+
+function startQuiz() {
+  const name = document.getElementById('vendor-name').value.trim();
+  if (!name) { alert('Merci d\'entrer votre prénom et nom pour commencer.'); return; }
+  vendorName = name;
+  startTime = new Date();
+  document.getElementById('intro-screen').style.display = 'none';
+  document.getElementById('quiz-main').style.display = 'block';
+  questions = shuffle(ALL).slice(0, 20);
+  current = 0; score = 0; catScores = {}; answers = [];
+  showQ();
+}
+
+function showQ() {
+  answered = false;
+  const q = questions[current];
+  const pct = (current / questions.length * 100) + '%';
+  document.getElementById('prog').style.width = pct;
+  document.getElementById('q-num').textContent = (current + 1) + ' / ' + questions.length;
+  document.getElementById('q-cat').textContent = q.cat;
+  document.getElementById('q-cat-top').textContent = q.cat;
+  document.getElementById('q-text').textContent = q.q;
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.textContent = '';
+  const nb = document.getElementById('next-btn');
+  nb.className = 'next-btn'; nb.textContent = '';
+  const ch = document.getElementById('choices');
+  ch.innerHTML = '';
+  q.c.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = c;
+    btn.onclick = () => answer(i);
+    ch.appendChild(btn);
+  });
+}
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach(b => b.disabled = true);
+  if (!catScores[q.cat]) catScores[q.cat] = { ok: 0, tot: 0 };
+  catScores[q.cat].tot++;
+  const fb = document.getElementById('feedback');
+  const nb = document.getElementById('next-btn');
+  btns[q.ok].classList.add('reveal');
+  const isOk = idx === q.ok;
+  if (isOk) {
+    score++;
+    catScores[q.cat].ok++;
+    btns[idx].classList.add('correct');
+    fb.className = 'feedback ok show';
+    fb.textContent = '✓ Bonne réponse — ' + q.why;
+  } else {
+    btns[idx].classList.add('wrong');
+    fb.className = 'feedback ko show';
+    fb.textContent = '✗ ' + q.why;
+  }
+  answers.push({ q: q.q, cat: q.cat, chosen: q.c[idx], correct: q.c[q.ok], ok: isOk });
+  nb.textContent = current < questions.length - 1 ? 'Question suivante →' : 'Voir mes résultats →';
+  nb.className = 'next-btn visible';
+}
+
+function nextQ() {
+  current++;
+  if (current >= questions.length) showScore();
+  else showQ();
+}
+
+function showScore() {
+  document.getElementById('quiz-main').style.display = 'none';
+  const ss = document.getElementById('score-screen');
+  ss.style.display = 'block';
+  document.getElementById('prog').style.width = '100%';
+  document.getElementById('s-score').textContent = score;
+  document.getElementById('s-denom').textContent = ' / ' + questions.length;
+  const pct = score / questions.length;
+  document.getElementById('s-stars').textContent = pct >= 0.9 ? '★★★' : pct >= 0.7 ? '★★☆' : pct >= 0.5 ? '★☆☆' : '☆☆☆';
+  let msg, sub;
+  if (pct >= 0.9) { msg = 'Expert Feuillette !'; sub = 'Félicitations, vous maîtrisez parfaitement le livret de formation. Vous incarnez les valeurs Feuillette.'; }
+  else if (pct >= 0.7) { msg = 'Bon vendeur Feuillette'; sub = 'Très bon résultat ! Quelques points à revoir pour atteindre l\'excellence — consultez les thèmes en orange.'; }
+  else if (pct >= 0.5) { msg = 'En progression !'; sub = 'Résultat encourageant. Relisez les sections du livret sur les thèmes en rouge, puis retentez le quiz.'; }
+  else { msg = 'À retravailler'; sub = 'Pas d\'inquiétude — reprenez le livret de formation sur les thèmes indiqués, puis repassez le quiz.'; }
+  document.getElementById('s-msg').textContent = msg;
+  document.getElementById('s-sub').textContent = sub;
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = '';
+  Object.entries(catScores).forEach(([cat, v]) => {
+    const p = v.ok / v.tot;
+    const color = p >= 0.75 ? '#639922' : p >= 0.5 ? '#BA7517' : '#E24B4A';
+    const div = document.createElement('div');
+    div.className = 'cat-card';
+    div.innerHTML = '<div class="cat-name">' + cat + '</div><div class="cat-score" style="color:' + color + '">' + v.ok + '/' + v.tot + '</div>';
+    grid.appendChild(div);
+  });
+}
+
+function buildReport() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const duration = startTime ? Math.round((now - startTime) / 60000) : '?';
+  const pct = Math.round(score / questions.length * 100);
+  const level = pct >= 90 ? 'Expert' : pct >= 70 ? 'Satisfaisant' : pct >= 50 ? 'En progression' : 'À retravailler';
+  const catDetail = Object.entries(catScores).map(([cat, v]) => '  • ' + cat + ' : ' + v.ok + '/' + v.tot).join('\n');
+  const detail = answers.map((a, i) =>
+    (i + 1) + '. [' + a.cat + '] ' + a.q + '\n   ✓ ' + a.correct + (a.ok ? '' : '\n   ✗ Réponse donnée : ' + a.chosen)
+  ).join('\n\n');
+  return 'RAPPORT DE FORMATION FEUILLETTE\n================================\n\n' +
+    'Vendeur(se) : ' + vendorName + '\n' +
+    'Boulangerie : ' + STORE + '\n' +
+    'Date : ' + dateStr + '\n' +
+    'Durée : ~' + duration + ' minutes\n\n' +
+    'RÉSULTAT GLOBAL\n---------------\n' +
+    'Score : ' + score + '/' + questions.length + ' (' + pct + '%)\n' +
+    'Niveau : ' + level + '\n\n' +
+    'PAR THÈME\n---------\n' + catDetail + '\n\n' +
+    'DÉTAIL RÉPONSE PAR RÉPONSE\n--------------------------\n' + detail + '\n\n' +
+    '================================\n' +
+    'Ce rapport sert de justificatif de mini-formation.\n' +
+    'Feuillette — Quiz Spécial Vente — La Chapelle Saint Luc';
+}
+
+function sendEmail() {
+  const email = document.getElementById('email-input').value.trim();
+  if (!email || !email.includes('@')) { alert('Merci d\'entrer une adresse e-mail valide.'); return; }
+  const subject = encodeURIComponent('Rapport formation Feuillette — ' + vendorName + ' — ' + STORE + ' — ' + Math.round(score / questions.length * 100) + '%');
+  window.location.href = 'mailto:' + email + '?subject=' + subject + '&body=' + encodeURIComponent(buildReport());
+  document.getElementById('toast-email').style.display = 'block';
+}
+
+function sendWA() {
+  const phone = document.getElementById('phone-input').value.trim().replace(/\s+/g, '').replace(/^0/, '33');
+  const pct = Math.round(score / questions.length * 100);
+  const stars = pct >= 90 ? '★★★' : pct >= 70 ? '★★☆' : pct >= 50 ? '★☆☆' : '☆☆☆';
+  const level = pct >= 90 ? 'Expert ✅' : pct >= 70 ? 'Satisfaisant 👍' : pct >= 50 ? 'En progression 📈' : 'À retravailler ⚠️';
+  const catLines = Object.entries(catScores).map(([cat, v]) => '  • ' + cat + ' : ' + v.ok + '/' + v.tot).join('\n');
+  const msg = encodeURIComponent(
+    '📋 *RAPPORT DE FORMATION FEUILLETTE*\n\n' +
+    '👤 ' + vendorName + '\n' +
+    '📍 ' + STORE + '\n' +
+    '📅 ' + new Date().toLocaleDateString('fr-FR') + '\n\n' +
+    '🎯 *Score : ' + score + '/' + questions.length + ' (' + pct + '%) ' + stars + '*\n' +
+    '📊 Niveau : ' + level + '\n\n' +
+    '*Par thème :*\n' + catLines + '\n\n' +
+    '_Ce message fait office de justificatif de mini-formation Feuillette._'
+  );
+  const url = phone ? 'https://wa.me/' + phone + '?text=' + msg : 'https://wa.me/?text=' + msg;
+  window.open(url, '_blank');
+  document.getElementById('toast-wa').style.display = 'block';
+}
+
+function toggleDetail() {
+  const panel = document.getElementById('detail-panel');
+  if (panel.style.display === 'none') {
+    const list = document.getElementById('detail-list');
+    list.innerHTML = answers.map((a, i) => {
+      const color = a.ok ? '#27500A' : '#791F1F';
+      const bg = a.ok ? '#EAF3DE' : '#FCEBEB';
+      const border = a.ok ? '#3B6D11' : '#A32D2D';
+      return '<div style="background:' + bg + ';border-left:3px solid ' + border + ';border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:13px;color:' + color + ';line-height:1.5;">' +
+        '<strong>Q' + (i + 1) + ' · ' + a.cat + '</strong><br>' +
+        a.q + '<br>' +
+        (a.ok ? '✓ Correct' : '✗ Bonne réponse : ' + a.correct) +
+        '</div>';
+    }).join('');
+    panel.style.display = 'block';
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+function restart() {
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('detail-panel').style.display = 'none';
+  document.getElementById('toast-email').style.display = 'none';
+  document.getElementById('toast-wa').style.display = 'none';
+  document.getElementById('quiz-main').style.display = 'block';
+  questions = shuffle(ALL).slice(0, 20);
+  current = 0; score = 0; catScores = {}; answers = [];
+  startTime = new Date();
+  showQ();
+}
+</script>
+</body>
+</html>
